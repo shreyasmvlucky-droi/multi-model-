@@ -91,6 +91,19 @@ export function handleApiError(error: unknown) {
     );
   }
 
+  if (isDatabaseUnavailableError(error)) {
+    return errorResponse(
+      {
+        error: {
+          code: "database_unavailable",
+          message:
+            "Database connection failed. Start PostgreSQL (or Docker DB) and try again.",
+        },
+      },
+      503,
+    );
+  }
+
   console.error(error);
 
   return errorResponse(
@@ -101,6 +114,25 @@ export function handleApiError(error: unknown) {
       },
     },
     500,
+  );
+}
+
+function isDatabaseUnavailableError(error: unknown) {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+
+  const record = error as { code?: unknown; message?: unknown };
+  const code = typeof record.code === "string" ? record.code : "";
+  const message = typeof record.message === "string" ? record.message : "";
+
+  // Prisma DB connectivity failures surface as either generic network errors
+  // (for adapters) or Prisma codes like P1001/P1017.
+  return (
+    code === "ECONNREFUSED" ||
+    code === "P1001" ||
+    code === "P1017" ||
+    message.includes("Can't reach database server")
   );
 }
 

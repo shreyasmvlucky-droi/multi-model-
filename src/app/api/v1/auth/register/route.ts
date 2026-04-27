@@ -7,7 +7,7 @@ import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
 } from "@/lib/auth/session";
-import { parseJson } from "@/lib/api/http";
+import { ApiError, handleApiError, parseJson } from "@/lib/api/http";
 import { registerSchema } from "@/lib/validators";
 
 export async function POST(request: NextRequest) {
@@ -21,10 +21,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: "User already exists" },
-        { status: 400 }
-      );
+      throw new ApiError(409, "user_exists", "An account with this email already exists.");
     }
 
     // ✅ Hash password
@@ -55,21 +52,10 @@ export async function POST(request: NextRequest) {
       needsOrganization: true,
     });
 
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: false, // because you're using HTTP
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    response.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions());
 
     return response;
   } catch (error) {
-    console.error("Signup error: - route.ts", error);
-
-    return NextResponse.json(
-      { error: "Signup failed" },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

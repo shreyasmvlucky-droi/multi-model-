@@ -68,7 +68,7 @@ export function sessionCookieOptions(maxAge = SESSION_MAX_AGE_SECONDS) {
     httpOnly: true,
     maxAge,
     path: "/",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: false, // HTTP (no SSL)
     // domain is intentionally omitted so the browser defaults to the request host.
     // Explicitly setting domain="localhost" causes browsers to reject the cookie 
